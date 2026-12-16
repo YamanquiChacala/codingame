@@ -116,7 +116,7 @@ fn get_egyptian_fraction(frac: Fraction) -> Vec<Fraction> {
     }
 
     while remind.num > 0 {
-        let den = (remind.den as f64 / remind.num as f64).ceil() as i64;
+        let den = remind.den / remind.num + i64::from(remind.den % remind.num != 0);
         let f: Fraction = Fraction { num: 1, den };
         egypt_fracs.push(f);
         remind -= f
