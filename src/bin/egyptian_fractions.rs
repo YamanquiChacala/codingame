@@ -1,7 +1,8 @@
 use core::fmt;
 use std::{
     error::Error,
-    ops::{Add, Sub},
+    io,
+    ops::{Add, AddAssign, Sub, SubAssign},
 };
 
 fn gcd(a: i64, b: i64) -> i64 {
@@ -30,27 +31,44 @@ impl Fraction {
             den: sign * den / g,
         })
     }
+
+    fn as_double(&self) -> f64 {
+        self.num as f64 / self.den as f64
+    }
 }
 
 impl Add for Fraction {
-    type Output = Fraction;
+    type Output = Self;
 
-    fn add(self, other: Fraction) -> Fraction {
+    fn add(self, other: Self) -> Self {
         let g = gcd(self.den, other.den);
+        eprintln!("den1: {}, den2: {}, g: {}", self.den, other.den, g);
         let num = self.num * (other.den / g) + other.num * (self.den / g);
         let den = self.den / g * other.den;
-        Fraction::new(num, den).expect("Denominators are never zero")
+        Self::new(num, den).expect("Denominators are never zero")
+    }
+}
+
+impl AddAssign for Fraction {
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs;
     }
 }
 
 impl Sub for Fraction {
     type Output = Fraction;
 
-    fn sub(self, other: Fraction) -> Fraction {
+    fn sub(self, other: Self) -> Self {
         self + Fraction {
             num: -other.num,
             den: other.den,
         }
+    }
+}
+
+impl SubAssign for Fraction {
+    fn sub_assign(&mut self, rhs: Self) {
+        *self = *self - rhs;
     }
 }
 
@@ -67,10 +85,59 @@ impl fmt::Display for Fraction {
     }
 }
 
-fn main() -> Result<(), Box<dyn Error>> {
-    let a = Fraction::new(-3, 8).ok_or("Wrong")?;
-    let b = Fraction::new(7, 6).ok_or("Wrong")?;
+fn read_input() -> Result<Fraction, Box<dyn Error>> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line)?;
+    let (left, right) = line.trim().split_once("/").ok_or("Not a fraction")?;
+    let num = left.parse()?;
+    let den = right.parse()?;
+    let result = Fraction::new(num, den).ok_or("Incorrect fraction")?;
+    Ok(result)
+}
 
-    println!("{a} - {b} = {}", a - b);
+fn get_egyptian_fraction(frac: Fraction) -> Vec<Fraction> {
+    let goal = frac.as_double();
+    let mut egypt_fracs = Vec::new();
+    let mut remind = frac;
+
+    if goal > 1.0 {
+        let mut den = 0;
+        loop {
+            den += 1;
+            let f = Fraction { num: 1, den };
+            let new_remind = remind - f;
+            if new_remind.as_double() > 0.0 {
+                egypt_fracs.push(f);
+                remind = new_remind;
+            } else {
+                break;
+            }
+        }
+    }
+
+    while remind.num > 0 {
+        let den = (remind.den as f64 / remind.num as f64).ceil() as i64;
+        let f: Fraction = Fraction { num: 1, den };
+        egypt_fracs.push(f);
+        remind -= f
+    }
+
+    egypt_fracs
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let start = read_input()?;
+
+    let fracs = get_egyptian_fraction(start);
+
+    let result = fracs
+        .iter()
+        .map(|f| f.to_string())
+        .collect::<Vec<_>>()
+        .join(" + ");
+
+    eprintln!("{start}");
+    println!("{result}");
+
     Ok(())
 }
