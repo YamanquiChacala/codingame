@@ -42,7 +42,6 @@ impl Add for Fraction {
 
     fn add(self, other: Self) -> Self {
         let g = gcd(self.den, other.den);
-        eprintln!("den1: {}, den2: {}, g: {}", self.den, other.den, g);
         let num = self.num * (other.den / g) + other.num * (self.den / g);
         let den = self.den / g * other.den;
         Self::new(num, den).expect("Denominators are never zero")
@@ -88,6 +87,8 @@ impl fmt::Display for Fraction {
 fn read_input() -> Result<Fraction, Box<dyn Error>> {
     let mut line = String::new();
     io::stdin().read_line(&mut line)?;
+    eprintln!("{line}");
+
     let (left, right) = line.trim().split_once("/").ok_or("Not a fraction")?;
     let num = left.parse()?;
     let den = right.parse()?;
